@@ -64,3 +64,8 @@ __pycache__/
 /logs/
 /run/
 /run-*/
+
+# Local validation and loose release artifacts
+/validation/
+/forge/src/clientSmoke/
+/fabric/src/clientSmoke/
