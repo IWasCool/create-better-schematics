@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.ourcreationstudios.create_better_schematics.CreateBetterSchematics;
 import com.ourcreationstudios.create_better_schematics.client.CannonSkipScreen;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -19,12 +20,24 @@ public final class CannonSkipPackets {
     // Registry IDs keep even the maximum serverbound selection below the 32 KiB payload limit.
     public static final int MAX_BLOCK_TYPES = 4096;
     private static final StreamCodec<RegistryFriendlyByteBuf, Block> BLOCK_CODEC = ByteBufCodecs.registry(Registries.BLOCK);
+    private static final StreamCodec<RegistryFriendlyByteBuf, ResourceLocation> ENTRY_CODEC = StreamCodec.of(
+            (buffer, id) -> {
+                boolean filter = CannonFilters.isFilter(id);
+                buffer.writeBoolean(filter);
+                if (filter)
+                    buffer.writeBoolean(id.getPath().equals("attribute_filter"));
+                else
+                    BLOCK_CODEC.encode(buffer, BuiltInRegistries.BLOCK.get(id));
+            },
+            buffer -> buffer.readBoolean()
+                    ? ResourceLocation.fromNamespaceAndPath("create", buffer.readBoolean() ? "attribute_filter" : "filter")
+                    : BuiltInRegistries.BLOCK.getKey(BLOCK_CODEC.decode(buffer)));
 
     private CannonSkipPackets() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
         // Saving schematics is local; only the optional cannon picker needs a peer.
-        var registrar = event.registrar("2").optional();
+        var registrar = event.registrar("3").optional();
         registrar.playToServer(Request.TYPE, Request.CODEC, (packet, context) -> {
             if (context.player() instanceof ServerPlayer player) {
                 var cannon = CannonSkipService.openCannon(player, packet.menuId());
@@ -46,10 +59,12 @@ public final class CannonSkipPackets {
         READY, APPLIED, NO_SCHEMATIC, CHANGED, TOO_LARGE, FAILED, CLOSED
     }
 
-    public record BlockEntry(Block block, int count, boolean skipped) {
+    public record BlockEntry(ResourceLocation id, int count, boolean skipped) {
         public static final StreamCodec<RegistryFriendlyByteBuf, BlockEntry> CODEC = StreamCodec.composite(
-                BLOCK_CODEC, BlockEntry::block, ByteBufCodecs.VAR_INT, BlockEntry::count,
+                ENTRY_CODEC, BlockEntry::id, ByteBufCodecs.VAR_INT, BlockEntry::count,
                 ByteBufCodecs.BOOL, BlockEntry::skipped, BlockEntry::new);
+
+        public Block block() { return BuiltInRegistries.BLOCK.get(id); }
     }
 
     public record Request(int menuId) implements CustomPacketPayload {
@@ -59,14 +74,14 @@ public final class CannonSkipPackets {
         @Override public Type<Request> type() { return TYPE; }
     }
 
-    public record Save(int menuId, int fingerprint, List<Block> skipped, boolean skipMissing) implements CustomPacketPayload {
+    public record Save(int menuId, int fingerprint, List<ResourceLocation> skipped, boolean skipMissing) implements CustomPacketPayload {
         public Save {
             skipped = List.copyOf(skipped);
         }
         public static final Type<Save> TYPE = CannonSkipPackets.type("cannon_skip_save");
         public static final StreamCodec<RegistryFriendlyByteBuf, Save> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Save::menuId, ByteBufCodecs.INT, Save::fingerprint,
-                BLOCK_CODEC.apply(ByteBufCodecs.list(MAX_BLOCK_TYPES)), Save::skipped,
+                ENTRY_CODEC.apply(ByteBufCodecs.list(MAX_BLOCK_TYPES)), Save::skipped,
                 ByteBufCodecs.BOOL, Save::skipMissing, Save::new);
         @Override public Type<Save> type() { return TYPE; }
     }

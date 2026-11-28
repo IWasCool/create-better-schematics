@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
+import com.ourcreationstudios.create_better_schematics.cannon.CannonFilters;
 import com.ourcreationstudios.create_better_schematics.cannon.CannonSkipPackets.BlockEntry;
 import com.simibubi.create.api.schematic.requirement.SpecialBlockItemRequirement;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
@@ -22,30 +23,33 @@ public record CannonBlockGroup(ItemStack icon, List<BlockEntry> variants) {
     public Component name() { return icon.isEmpty() ? variants.getFirst().block().getName() : icon.getHoverName(); }
 
     public ResourceLocation id() {
-        return icon.isEmpty() ? BuiltInRegistries.BLOCK.getKey(variants.getFirst().block())
+        return icon.isEmpty() ? variants.getFirst().id()
                 : BuiltInRegistries.ITEM.getKey(icon.getItem());
     }
 
+    public boolean filter() { return CannonFilters.isFilter(variants.getFirst().id()); }
+
     public int count() { return variants.stream().mapToInt(BlockEntry::count).sum(); }
 
-    public boolean skipped(Set<Block> skipped) { return variants.stream().allMatch(entry -> skipped.contains(entry.block())); }
+    public boolean skipped(Set<ResourceLocation> skipped) { return variants.stream().allMatch(entry -> skipped.contains(entry.id())); }
 
-    public boolean partiallySkipped(Set<Block> skipped) {
-        return !skipped(skipped) && variants.stream().anyMatch(entry -> skipped.contains(entry.block()));
+    public boolean partiallySkipped(Set<ResourceLocation> skipped) {
+        return !skipped(skipped) && variants.stream().anyMatch(entry -> skipped.contains(entry.id()));
     }
 
-    public void toggle(Set<Block> skipped) {
+    public void toggle(Set<ResourceLocation> skipped) {
         if (skipped(skipped))
-            variants.forEach(entry -> skipped.remove(entry.block()));
+            variants.forEach(entry -> skipped.remove(entry.id()));
         else
-            variants.forEach(entry -> skipped.add(entry.block()));
+            variants.forEach(entry -> skipped.add(entry.id()));
     }
 
     public static List<CannonBlockGroup> group(List<BlockEntry> entries) {
         var groups = new LinkedHashMap<Object, List<BlockEntry>>();
         var icons = new LinkedHashMap<Object, ItemStack>();
         for (var entry : entries) {
-            ItemStack icon = itemFor(entry.block());
+            ItemStack icon = CannonFilters.isFilter(entry.id()) ? new ItemStack(BuiltInRegistries.ITEM.get(entry.id()))
+                    : itemFor(entry.block());
             Object key = icon.isEmpty() ? entry.block() : icon.getItem();
             groups.computeIfAbsent(key, ignored -> new ArrayList<>()).add(entry);
             icons.putIfAbsent(key, icon);

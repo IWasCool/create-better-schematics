@@ -60,8 +60,9 @@ public final class CannonMaterialsService {
         if (!preview.isLoaded() || preview.isErrored())
             return reply(request, List.of(), Result.FAILED);
         var checklist = new Collector();
-        preview.markAllBlockRequirements(checklist, cannon.getLevel(),
-                ((CannonSkipAccess) cannon)::betterSchematics$shouldPlace);
+        var access = (CannonSkipAccess) cannon;
+        CannonFilters.withSkips(access.betterSchematics$getSkipSettings(),
+                () -> preview.markAllBlockRequirements(checklist, cannon.getLevel(), access::betterSchematics$shouldPlace));
         preview.markAllEntityRequirements(checklist);
         if (checklist.blocksNotLoaded)
             return reply(request, List.of(), Result.UNLOADED);

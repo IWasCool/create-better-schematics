@@ -22,5 +22,6 @@ public final class CreateBetterSchematics {
 
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(PowerGridWires::registerRequirements);
+        event.enqueueWork(FrogportSchematicProcessor::registerSafeWriter);
     }
 }

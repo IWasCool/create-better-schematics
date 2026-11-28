@@ -1,5 +1,8 @@
 package com.ourcreationstudios.create_better_schematics.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.ourcreationstudios.create_better_schematics.cannon.CannonFilters;
 import com.ourcreationstudios.create_better_schematics.cannon.CannonSkipAccess;
 import com.ourcreationstudios.create_better_schematics.cannon.CannonSkipService;
 import com.ourcreationstudios.create_better_schematics.cannon.CannonSkipSettings;
@@ -29,6 +32,11 @@ abstract class SchematicannonBlockEntityMixin implements CannonSkipAccess {
     @Shadow private int printerCooldown;
     @Shadow protected abstract boolean shouldPlace(BlockPos pos, BlockState state, BlockEntity entity,
             BlockState toReplace, BlockState other, boolean normalCube);
+
+    @WrapMethod(method = {"tickPrinter", "updateChecklist"}, remap = false)
+    private void betterSchematics$applyFilterSkips(Operation<Void> original) {
+        CannonFilters.withSkips(betterSchematics$skips, original::call);
+    }
 
     @Override
     public boolean betterSchematics$shouldPlace(BlockPos pos, BlockState state, BlockEntity entity,

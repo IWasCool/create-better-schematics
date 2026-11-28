@@ -1,6 +1,5 @@
 package com.ourcreationstudios.create_better_schematics.cannon;
 
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,9 +18,9 @@ import com.simibubi.create.content.schematics.cannon.SchematicannonBlockEntity;
 import com.simibubi.create.content.schematics.cannon.SchematicannonMenu;
 import net.createmod.catnip.levelWrappers.SchematicLevel;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
@@ -61,21 +60,23 @@ public final class CannonSkipService {
         try {
             StructureTemplate template = SchematicItem.loadSchematic(cannon.getLevel(), blueprint);
             List<StructureTemplate.Palette> palettes = ((StructureTemplateAccessor) template).betterSchematics$getPalettes();
-            Map<Block, Integer> counts = new HashMap<>();
+            Map<ResourceLocation, Integer> counts = new HashMap<>();
             if (!palettes.isEmpty()) {
                 for (StructureTemplate.StructureBlockInfo info : palettes.getFirst().blocks()) {
-                    if (!info.state().isAir() && !info.state().is(Blocks.STRUCTURE_VOID))
-                        counts.merge(info.state().getBlock(), 1, Integer::sum);
+                    if (!info.state().isAir() && !info.state().is(Blocks.STRUCTURE_VOID)) {
+                        counts.merge(BuiltInRegistries.BLOCK.getKey(info.state().getBlock()), 1, Integer::sum);
+                        CannonFilters.count(info.nbt(), counts);
+                    }
                 }
             }
             if (counts.size() > CannonSkipPackets.MAX_BLOCK_TYPES)
                 return new View(menuId, fingerprint, List.of(), cannon.skipMissing, Result.TOO_LARGE);
-            Set<net.minecraft.resources.ResourceLocation> skipped = ((CannonSkipAccess) cannon)
+            Set<ResourceLocation> skipped = ((CannonSkipAccess) cannon)
                     .betterSchematics$getSkipSettings().skipped();
             List<BlockEntry> entries = counts.entrySet().stream()
-                    .sorted(Comparator.comparing(entry -> BuiltInRegistries.BLOCK.getKey(entry.getKey())))
+                    .sorted(Map.Entry.comparingByKey())
                     .map(entry -> new BlockEntry(entry.getKey(), entry.getValue(),
-                            skipped.contains(BuiltInRegistries.BLOCK.getKey(entry.getKey()))))
+                            skipped.contains(entry.getKey())))
                     .toList();
             return new View(menuId, fingerprint, entries, cannon.skipMissing, Result.READY);
         } catch (RuntimeException exception) {
@@ -91,11 +92,10 @@ public final class CannonSkipService {
         View current = inspect(cannon, save.menuId());
         if (current.result() != Result.READY || current.fingerprint() != save.fingerprint())
             return Result.CHANGED;
-        Set<Block> allowed = current.entries().stream().map(BlockEntry::block).collect(Collectors.toSet());
+        Set<ResourceLocation> allowed = current.entries().stream().map(BlockEntry::id).collect(Collectors.toSet());
         if (!allowed.containsAll(save.skipped()))
             return Result.CHANGED;
-        ((CannonSkipAccess) cannon).betterSchematics$getSkipSettings().replace(save.skipped().stream()
-                .map(BuiltInRegistries.BLOCK::getKey).collect(Collectors.toSet()));
+        ((CannonSkipAccess) cannon).betterSchematics$getSkipSettings().replace(Set.copyOf(save.skipped()));
         cannon.skipMissing = save.skipMissing();
         resumeSkippedTarget(cannon);
         cannon.updateChecklist();

@@ -13,7 +13,7 @@ repositories {
 }
 
 base {
-    archivesName = mod_id
+    archivesName = "${mod_id}-neoforge-${minecraft_version}"
 }
 
 // Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
@@ -38,6 +38,7 @@ neoForge {
 
 dependencies {
     compileOnly 'mezz.jei:jei-1.21.1-neoforge:19.53.0.426'
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.3'
     // Create 6.0.10, matching the supported runtime.
     compileOnly 'maven.modrinth:create:UjX6dr61'
     compileOnly 'org.spongepowered:mixin:0.8.5'
@@ -68,4 +69,13 @@ neoForge.ideSyncTask generateModMetadata
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.named('jar', Jar) {
+    from('TEMPLATE_LICENSE.txt') { into 'META-INF' }
 }

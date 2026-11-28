@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Set;
 
 import com.ourcreationstudios.create_better_schematics.CreateBetterSchematics;
+import com.ourcreationstudios.create_better_schematics.cannon.CannonFilters;
 import com.ourcreationstudios.create_better_schematics.cannon.CannonSkipPackets;
 import com.ourcreationstudios.create_better_schematics.cannon.CannonSkipPackets.BlockEntry;
 import com.ourcreationstudios.create_better_schematics.cannon.CannonSkipPackets.Result;
@@ -24,14 +25,12 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
@@ -52,7 +51,7 @@ public final class CannonSkipScreen extends Screen {
     private static final int TEXT_COLOR = 0xeeeeee;
 
     private final SchematicannonScreen parent;
-    private final Set<Block> skipped = new HashSet<>();
+    private final Set<ResourceLocation> skipped = new HashSet<>();
     private List<BlockEntry> entries = List.of();
     private List<CannonBlockGroup> groups = List.of();
     private int fingerprint;
@@ -124,7 +123,7 @@ public final class CannonSkipScreen extends Screen {
             updateControls();
         });
         selectAll = iconButton(8, panelHeight - 24, AllIcons.I_BLACKLIST, text("all"), () -> {
-            entries.forEach(entry -> skipped.add(entry.block()));
+            entries.forEach(entry -> skipped.add(entry.id()));
         });
         clear = iconButton(30, panelHeight - 24, AllIcons.I_WHITELIST, text("none"), skipped::clear);
         cancel = iconButton(153, panelHeight - 24, AllIcons.I_MTD_CLOSE, CommonComponents.GUI_CANCEL, this::onClose);
@@ -187,7 +186,7 @@ public final class CannonSkipScreen extends Screen {
                     .sorted(Comparator.comparing((CannonBlockGroup group) -> group.name().getString(),
                             String.CASE_INSENSITIVE_ORDER).thenComparing(CannonBlockGroup::id)).toList();
             skipped.clear();
-            entries.stream().filter(BlockEntry::skipped).forEach(entry -> skipped.add(entry.block()));
+            entries.stream().filter(BlockEntry::skipped).forEach(entry -> skipped.add(entry.id()));
             skipMissing = view.skipMissing();
             rebuildWidgets();
         } else {
@@ -220,8 +219,9 @@ public final class CannonSkipScreen extends Screen {
         blockGrid.populate(groups.stream().filter(group -> query.isEmpty()
                 || group.name().getString().toLowerCase(Locale.ROOT).contains(query)
                 || group.id().toString().contains(query)
-                || group.variants().stream().anyMatch(entry -> entry.block().getName().getString().toLowerCase(Locale.ROOT).contains(query)
-                        || BuiltInRegistries.BLOCK.getKey(entry.block()).toString().contains(query))).toList());
+                || group.variants().stream().anyMatch(entry -> entry.id().toString().contains(query)
+                        || (!CannonFilters.isFilter(entry.id())
+                        && entry.block().getName().getString().toLowerCase(Locale.ROOT).contains(query)))).toList());
     }
 
     @Override
@@ -284,13 +284,13 @@ public final class CannonSkipScreen extends Screen {
             graphics.renderComponentTooltip(font, List.of(hovered.name(),
                     Component.literal(hovered.id().toString())
                             .withStyle(ChatFormatting.DARK_GRAY),
-                    text("count", hovered.count()).copy().withStyle(ChatFormatting.GRAY),
+                    text(hovered.filter() ? "filter_count" : "count", hovered.count()).copy().withStyle(ChatFormatting.GRAY),
                     text(hovered.partiallySkipped(skipped) ? "state.partial" : excluded ? "state.skipped" : "state.build").copy()
                             .withStyle(excluded ? ChatFormatting.RED : ChatFormatting.GREEN),
-                    text("row_help").copy().withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+                    text(hovered.filter() ? "filter_help" : "row_help").copy().withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
         } else if (loaded && mouseX >= panelLeft + GRID_LEFT && mouseX < panelLeft + 198
                 && mouseY >= panelTop + panelHeight - 69 && mouseY < panelTop + panelHeight - 55) {
-            long count = entries.stream().filter(entry -> skipped.contains(entry.block())).mapToLong(BlockEntry::count).sum();
+            long count = entries.stream().filter(entry -> skipped.contains(entry.id())).mapToLong(BlockEntry::count).sum();
             graphics.renderComponentTooltip(font, List.of(text("skipped_count", count)), mouseX, mouseY);
         }
     }

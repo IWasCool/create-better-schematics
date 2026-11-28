@@ -1,7 +1,9 @@
 package com.ourcreationstudios.create_better_schematics.mixin;
 
+import com.ourcreationstudios.create_better_schematics.FrogportSchematicProcessor;
 import com.ourcreationstudios.create_better_schematics.SchematicDataCompatibility;
 import com.ourcreationstudios.create_better_schematics.factory.FactoryGaugeSchematicProcessor;
+import com.ourcreationstudios.create_better_schematics.storage.StorageSchematicProcessor;
 import com.simibubi.create.content.schematics.SchematicItem;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
@@ -19,9 +21,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class SchematicItemMixin {
     @Inject(method = "getSettings(Lnet/minecraft/world/item/ItemStack;Z)Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;",
             at = @At("RETURN"), remap = false)
-    private static void betterSchematics$relocateGaugeConnections(ItemStack blueprint, boolean processNBT,
+    private static void betterSchematics$relocateConnections(ItemStack blueprint, boolean processNBT,
             CallbackInfoReturnable<StructurePlaceSettings> cir) {
         cir.getReturnValue().addProcessor(new FactoryGaugeSchematicProcessor());
+        cir.getReturnValue().addProcessor(new FrogportSchematicProcessor());
+        cir.getReturnValue().addProcessor(new StorageSchematicProcessor());
     }
 
     @Redirect(method = "loadSchematic", at = @At(value = "INVOKE", target =

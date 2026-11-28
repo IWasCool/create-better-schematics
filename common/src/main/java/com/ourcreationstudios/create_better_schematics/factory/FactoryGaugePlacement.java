@@ -29,13 +29,9 @@ public final class FactoryGaugePlacement {
         if (raw.nbt() == null || placed.nbt() == null || !hasConnections(raw.nbt()))
             return placed;
         CompoundTag original = raw.nbt();
-        int[] origin = original.getIntArray(FactoryGaugeConnections.ORIGIN);
-        if (origin.length != 3 && (!original.contains("x", Tag.TAG_ANY_NUMERIC)
-                || !original.contains("y", Tag.TAG_ANY_NUMERIC) || !original.contains("z", Tag.TAG_ANY_NUMERIC)))
-            return placed;
-        cacheLayout(template);
-        BlockPos source = origin.length == 3 ? new BlockPos(origin[0], origin[1], origin[2])
-                : new BlockPos(original.getInt("x"), original.getInt("y"), original.getInt("z"));
+        BlockPos source = sourcePosition(original);
+        if (source != null)
+            cacheLayout(template);
         CompoundTag data = placed.nbt().copy();
         data.remove(FactoryGaugeConnections.ORIGIN);
         for (String slot : FactoryGaugeConnections.SLOTS) {
@@ -68,6 +64,10 @@ public final class FactoryGaugePlacement {
         if (!owner.contains(key, Tag.TAG_LIST))
             return;
         ListTag relocated = new ListTag();
+        if (source == null) {
+            owner.put(key, relocated);
+            return;
+        }
         for (Tag value : owner.getList(key, Tag.TAG_COMPOUND)) {
             CompoundTag entry = ((CompoundTag) value).copy();
             CompoundTag position = connection ? entry.getCompound("position") : entry;
@@ -91,6 +91,16 @@ public final class FactoryGaugePlacement {
             relocated.add(entry);
         }
         owner.put(key, relocated);
+    }
+
+    private static BlockPos sourcePosition(CompoundTag data) {
+        int[] origin = data.getIntArray(FactoryGaugeConnections.ORIGIN);
+        if (origin.length == 3)
+            return new BlockPos(origin[0], origin[1], origin[2]);
+        if (data.contains("x", Tag.TAG_ANY_NUMERIC) && data.contains("y", Tag.TAG_ANY_NUMERIC)
+                && data.contains("z", Tag.TAG_ANY_NUMERIC))
+            return new BlockPos(data.getInt("x"), data.getInt("y"), data.getInt("z"));
+        return null;
     }
 
     private void cacheLayout(StructureTemplate template) {

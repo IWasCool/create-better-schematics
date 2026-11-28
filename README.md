@@ -17,7 +17,9 @@ Create: Better Schematics preserves machine settings when you save and rebuild a
 
 ## Language Support
 
-English (`en_us`). Other locales fall back to English.
+`de_de`, `en_us`, `es_es`, `es_mx`, `fr_fr`, `id_id`, `it_it`, `ja_jp`, `ko_kr`, `pl_pl`, `pt_br`, `pt_pt`, `ru_ru`, `tr_tr`, `uk_ua`, `vi_vn`, `zh_cn`, `zh_tw`
+
+Other locales fall back to English.
 
 ## Downloads
 

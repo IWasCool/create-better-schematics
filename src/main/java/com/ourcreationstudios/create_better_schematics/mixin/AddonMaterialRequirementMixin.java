@@ -2,6 +2,7 @@ package com.ourcreationstudios.create_better_schematics.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.ourcreationstudios.create_better_schematics.cannon.CannonFilters;
 import com.ourcreationstudios.create_better_schematics.compat.AddonInstalledComponents;
 import com.ourcreationstudios.create_better_schematics.compat.TransmissionLinks;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
@@ -20,6 +21,6 @@ abstract class AddonMaterialRequirementMixin {
         if (AddonInstalledComponents.supports(entity))
             requirements = entity.getLevel() == null ? ItemRequirement.INVALID : AddonInstalledComponents.supplement(
                     requirements, entity.saveWithoutMetadata(entity.getLevel().registryAccess()));
-        return TransmissionLinks.requirements(requirements, entity);
+        return CannonFilters.combine(TransmissionLinks.requirements(requirements, entity));
     }
 }

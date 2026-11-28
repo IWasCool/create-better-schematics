@@ -43,6 +43,10 @@ public final class CannonSkipSettings {
         return skipped.contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
     }
 
+    public boolean skipsFilter(ResourceLocation id) {
+        return CannonFilters.isFilter(id) && skipped.contains(id);
+    }
+
     public void read(CompoundTag tag) {
         clear();
         for (Tag entry : tag.getList(NBT_KEY, Tag.TAG_STRING)) {

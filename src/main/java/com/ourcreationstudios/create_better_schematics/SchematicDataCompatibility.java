@@ -6,6 +6,7 @@ import java.util.List;
 import com.mojang.serialization.Dynamic;
 import com.ourcreationstudios.create_better_schematics.factory.FactoryGaugeConnections;
 import com.ourcreationstudios.create_better_schematics.compat.SchematicFileFormat;
+import com.ourcreationstudios.create_better_schematics.compat.SchematicContents;
 import com.ourcreationstudios.create_better_schematics.porter.AttributeFilterCompatibility;
 import com.ourcreationstudios.create_better_schematics.porter.LegacyTextComponents;
 import net.minecraft.SharedConstants;
@@ -25,11 +26,15 @@ public final class SchematicDataCompatibility {
     private SchematicDataCompatibility() {}
 
     public static CompoundTag importSchematic(CompoundTag schematic) {
-        return convert(SchematicFileFormat.nativeCopy(schematic), false, 0);
+        CompoundTag data = SchematicFileFormat.nativeCopy(schematic);
+        SchematicContents.stripBlockContents(data);
+        return convert(data, false, 0);
     }
 
     public static CompoundTag exportSchematic(CompoundTag schematic) {
-        return SchematicFileFormat.markExport(convert(schematic.copy(), true, 0), "neoforge");
+        CompoundTag data = schematic.copy();
+        SchematicContents.stripBlockContents(data);
+        return SchematicFileFormat.markExport(convert(data, true, 0), "neoforge");
     }
 
     private static CompoundTag convert(CompoundTag tag, boolean exporting, int depth) {
