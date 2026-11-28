@@ -15,9 +15,13 @@ Create: Better Schematics preserves machine settings when you save and rebuild a
 - **Forge and Fabric 1.20.1 companions.** Support a subset of schematic fixes and help transfer compatible builds between versions.
 - **Optional integrations.** Save Power Grid wires and supported settings from Create addons and storage mods. Export to EMI with the EMI: Create Schematics addon.
 
+## Language Support
+
+English (`en_us`). Other locales fall back to English.
+
 ## Downloads
 
-[Modrinth](https://modrinth.com/mod/create-better-schematics) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/create-better-schematics)
+[Modrinth](https://modrinth.com/mod/create-better-schematics) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/create-better-schematics) · [GitHub Releases](https://github.com/IWasCool/create-better-schematics/releases)
 
 ## License
 
