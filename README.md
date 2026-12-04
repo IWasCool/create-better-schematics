@@ -12,7 +12,6 @@ Create: Better Schematics preserves machine settings when you save and rebuild a
 ## Compatibility
 
 - **NeoForge 1.21.1.** Requires Create 6.0.10 within the Create 6.0 series. Install on both client and server for extended placement, skip controls, and material export.
-- **Forge and Fabric 1.20.1 companions.** Support a subset of schematic fixes and help transfer compatible builds between versions.
 - **Optional integrations.** Save Power Grid wires and supported settings from Create addons and storage mods. Export to EMI with the EMI: Create Schematics addon.
 
 ## Language Support
